@@ -75,9 +75,10 @@ Because the kernel is persistent, the agent is operating on stateful runtime sta
 - **Lossless notebook round-trip (v0.4.0)**: anything the plugin does not model — markdown `attachments` (pasted images), per-output `metadata` (widget view sizes), notebook `metadata.widgets` state, vendor keys — is carried through untouched instead of being dropped on save. `nbformat` **3** notebooks (pre-2015 `worksheets`/`input`/`prompt_number`/`png` aliases) are upgraded to v4 on read rather than being read as an empty notebook and wiped on the next save; 4.0–4.4 files gain cell ids the same way `nbformat.read` does.
 - **The hybrid-CPU hint can be reopened (v0.4.0)**: dismissing it used to be permanent for the browser session with no way back. The CPU probe result is now kept for the session and a `⚡ 大小核` / `⚡ Hybrid CPU` toolbar button reopens the same panel; only the *automatic* popup stays dismissed.
 - **Session cwd sync no longer kills the kernel (v0.4.1)**: a freshly mounted notebook view synced the session's cwd by killing the sidecar and restarting the kernel — which discarded every variable and interrupted a running cell, and fired spuriously when the session's state had been created from a stale `process.cwd()`. New sessions are now seeded from `SessionHeader.cwd`, and both the sync and `nb_set_cwd` change the directory **in place** (queued behind any in-flight cell, so it cannot interrupt a run). Credit: [#6](https://github.com/beihzb/dsh-notebook/pull/6).
-- **`/nb` routes are authenticated and body-bounded (v0.4.1)**: the notebook's HTTP routes now ask the `connection` service for a rejection first — the same Host/Origin + login-cookie fence the platform puts in front of `/api` — and request bodies are capped at 32 MB. Before this, any local process, or any website via a cross-origin form POST, could drive the kernel and execute arbitrary Python. Credit: [#3](https://github.com/beihzb/dsh-notebook/pull/3).
+- **`/nb` routes are authenticated and body-bounded (v0.4.1; mechanism updated in v0.4.3)**: the notebook's HTTP routes enforce the same Host/Origin + login-cookie fence the platform puts in front of `/api` — originally by asking the `connection` service for a rejection (`connection.requestRejection`, removed in DSH 0.3.0), now via WebServer route admission (`auth: "required"`). Request bodies are capped at 32 MB. Before v0.4.1, any local process, or any website via a cross-origin form POST, could drive the kernel and execute arbitrary Python. Credit: [#3](https://github.com/beihzb/dsh-notebook/pull/3).
 - **No more Promise leak into tool output (v0.4.1)**: the in-flight run Promise used to be stored on the cell object, so every snapshot (and therefore `nb_get`, `nb_edit_cell`, `nb_run_cell`) carried a live Promise while a cell was queued or running. Jobs now live in a side map and snapshots are guaranteed JSON-serializable. Credit: [#5](https://github.com/beihzb/dsh-notebook/pull/5).
 - **No false hybrid-CPU warning on servers (v0.4.1)**: the Linux fallback that guessed "hybrid" from a `cpu MHz` max−min gap flagged every frequency-scaling EPYC/Xeon part, because an idle core downclocks while a busy sibling boosts. Only an explicit per-core `core_type` marker counts now. Credit: [#4](https://github.com/beihzb/dsh-notebook/pull/4).
+- **DSH 0.3.0 support (v0.4.3)**: DSH 0.3.0 runs the client shell on React 19 and removed `connection.requestRejection`; `/nb` routes now use the platform's route admission (`auth: "required"` — the same Host/Origin + login-cookie fence), so unauthenticated or cross-origin requests are rejected before the handler runs. Declarations moved to `engines.dsh: ^0.3.0-rc.2`, `@deepseek-ai/dsh-tools: ^0.3.0-rc.2`, `@deepseek-ai/cordis: ~4.2.0` and `react: ^19.3.1`; `dsh.client.inject` also names `@deepseek-ai/dsh-client-ui-conversation`. Verified on 0.3.0-rc.2; DSH 0.2.x and older lines stay on 0.4.2.
 
 ## Roadmap
 
@@ -92,17 +93,17 @@ The trajectory is toward a full **agent computational workspace**, not more Note
 
 ## Compatibility
 
-Supported DSH runtime lines: `0.1.x-rc` and `0.2.0-rc`, verified against `0.1.7-rc.2` and `0.2.0-rc.2` (the plugin declares `@deepseek-ai/dsh-tools: ^0.1.0-rc.6 || ^0.2.0-rc.1`). DSH refuses to boot a plugin whose `@deepseek-ai/dsh*` peer ranges exclude the running version and skips the whole bundle — on an untested newer line, grant an exact-version exemption (`dsh plugin allow-version`, or the plugin manager) instead of forcing it.
+Supported DSH runtime line: **0.3.0-rc.2 or newer**, verified against `0.3.0-rc.2` (the plugin declares `engines.dsh: ^0.3.0-rc.2`, `@deepseek-ai/dsh-tools: ^0.3.0-rc.2`, `@deepseek-ai/cordis: ~4.2.0` and `react: ^19.3.1`). DSH refuses to boot a plugin whose DSH requirements exclude the running version and skips the whole bundle; DSH 0.2.x and older lines stay on `@beihaizb/dsh-notebook@0.4.2`. On a line these declarations do not admit, treat an exact-version exemption (`dsh plugin allow-version`, or the plugin manager) as a risk acceptance instead of forcing a match.
 
 ## Install
 
 ```bash
-dsh plugin --profile web add @beihaizb/dsh-notebook@0.4.2
+dsh plugin --profile web add @beihaizb/dsh-notebook@0.4.3
 ```
 
 Then restart `dsh web`. A **Notebook** tab appears at the top of the session.
 
-> **Note on version pinning**: if you install shortly after a release, pnpm's supply-chain policy (`minimumReleaseAge`) may skip the just-published version and install an older one instead. Pin the version explicitly as above (`@beihaizb/dsh-notebook@0.4.2`), or use `@beihaizb/dsh-notebook@latest` once the release is older than the policy window. A locally built tarball installs with `dsh plugin --profile web add <file.tgz> --config.minimumReleaseAge=0`.
+> **Note on version pinning**: if you install shortly after a release, pnpm's supply-chain policy (`minimumReleaseAge`) may skip the just-published version and install an older one instead. Pin the version explicitly as above (`@beihaizb/dsh-notebook@0.4.3`), or use `@beihaizb/dsh-notebook@latest` once the release is older than the policy window. A locally built tarball installs with `dsh plugin --profile web add <file.tgz> --config.minimumReleaseAge=0`.
 
 ### Kernel selection
 

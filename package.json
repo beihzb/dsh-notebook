@@ -1,8 +1,11 @@
 {
   "name": "@beihaizb/dsh-notebook",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "A stateful, Agent-controllable Jupyter workspace for DeepSeek Harness: a persistent Python/R kernel runtime the DSH agent can read, edit, execute, and inspect, with VS Code-aligned cell UI and .ipynb save/load (no nbformat needed).",
   "license": "MIT",
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -48,8 +51,9 @@
     "scvi"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-tools": "^0.1.0-rc.6 || ^0.2.0-rc.1"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.2",
+    "react": "^19.3.1"
   },
   "dsh": {
     "bundle": {
@@ -58,6 +62,7 @@
     "client": {
       "platform": "web",
       "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-renderer"
       ]
     }
